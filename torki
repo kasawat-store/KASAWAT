@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>برنامج زيارات مندوب المبيعات</title>
+
+    <!-- خط القاهرة العربي من Google Fonts -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- مكتبة SheetJS (XLSX) لقراءة وتصدير ملفات الإكسل مع مصدر احتياطي -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+
+        if (typeof XLSX === 'undefined') {
+
+            const fallbackScript = document.createElement('script');
+
+            fallbackScript.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+
+            document.head.appendChild(fallbackScript);
+
+        }
+
+    </script>
+
+    <!-- مكتبة أيقونات Font Awesome -->
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+
+        tailwind.config = {
+
+            theme: {
+
+                extend: {
+
+                    fontFamily: {
+
+                        cairo: ['Cairo', 'sans-serif'],
+
+                    },
+
+                    colors: {
+
+                        brand: {
+
+                            50: '#eff6ff',
+
+                            100: '#dbeafe',
+
+                            500: '#3b82f6',
+
+                            600: '#2563eb',
+
+                            700: '#1d4ed8',
+
+                            800: '#1e40af',
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    </script>
+
+    <style>
+
+        body {
+
+            font-family: 'Cairo', sans-serif;
+
+            background-color: #f1f5f9;
+
+        }
+
+        ::-webkit-scrollbar {
+
+            width: 8px;
+
+            height: 8px;
+
+        }
+
+        ::-webkit-scrollbar-track {
+
+            background: #f1f5f9;
+
+        }
+
+        ::-webkit-scrollbar-thumb {
+
+            background: #cbd5e1;
+
+            border-radius: 4px;
+
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+
+            background: #94a3b8;
+
+        }
+
+        .fade-in {
+
+            animation: fadeIn 0.25s ease-in-out;
+
+        }
+
+        @keyframes fadeIn {
+
+            from { opacity: 0; transform: translateY(6px); }
+
+            to { opacity: 1; transform: translateY(0); }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+
+
+    <!-- الشريط العلوي (Navbar) -->
+
+    <header class="bg-gradient-to-l from-brand-800 to-brand-600 text-white shadow-lg sticky top-0 z-30">
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+                <div class="flex items-center gap-3">
+
+                    <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-xl shadow-inner shrink-0">
+
+                        <i class="fa-solid fa-route"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h1 class="text-xl sm:text-2xl font-bold leading-tight">برنامج زيارات مندوب المبيعات</h1>
+
+                        <p class="text-xs sm:text-sm text-brand-100">إدارة المتاجر والتجار، استيراد إكسل، حفظ تلقائي، وتقارير واتساب</p>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="flex flex-wrap items-center gap-2">
+
+                    <button onclick="openVisitModal()" class="inline-flex items-center gap-2 bg-white text-brand-700 hover:bg-brand-50 font-bold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+
+                        <i class="fa-solid fa-calendar-plus"></i>
+
+                        <span>إضافة زيارة مجدولة</span>
+
+                    </button>
+
+
+
+                    <button onclick="openStoreModal()" class="inline-flex items-center gap-2 bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+
+                        <i class="fa-solid fa-store"></i>
+
+                        <span>إضافة متجر جديد</span>
+
+                    </button>
+
+
+
+                    <button onclick="openWhatsAppReportModal()" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+
+                        <span>إرسال تقرير واتساب</span>
+
+                    </button>
+
+
+
+                    <button onclick="triggerExcelImport()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+
+                        <i class="fa-solid fa-file-excel"></i>
+
+                        <span>استيراد متاجر إكسل</span>
+
+                    </button>
+
+                    <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)">
+
+                    
+
+                    <button onclick="downloadTemplate()" title="تحميل نموذج إكسل جاهز للمتاجر" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-medium px-3 py-2.5 rounded-xl text-sm transition cursor-pointer">
+
+                        <i class="fa-solid fa-file-arrow-down"></i>
+
+                        <span class="hidden sm:inline">تحميل القالب</span>
+
+                    </button>
+
+                    <button onclick="exportToExcel()" title="تصدير جميع البيانات إلى إكسل" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-medium px-3 py-2.5 rounded-xl text-sm transition cursor-pointer">
+
+                        <i class="fa-solid fa-download"></i>
+
+                        <span class="hidden sm:inline">تصدير إكسل</span>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- المحتوى الرئيسي -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full space-y-6">
+
+
+
+        <!-- شريط الإحصائيات -->
+
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0">
+
+                    <i class="fa-solid fa-store"></i>
+
+                </div>
+
+                <div>
+
+                    <p class="text-xs text-slate-500 font-medium">إجمالي الزيارات</p>
+
+                    <h3 id="statTotal" class="text-2xl font-extrabold text-slate-800">0</h3>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+
+                    <i class="fa-solid fa-circle-check"></i>
+
+                </div>
+
+                <div>
+
+                    <p class="text-xs text-slate-500 font-medium">تمت الزيارة</p>
+
+                    <h3 id="statCompleted" class="text-2xl font-extrabold text-emerald-600">0</h3>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+
+                    <i class="fa-solid fa-clock"></i>
+
+                </div>
+
+                <div>
+
+                    <p class="text-xs text-slate-500 font-medium">مجدولة</p>
+
+                    <h3 id="statPending" class="text-2xl font-extrabold text-amber-600">0</h3>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">
+
+                    <i class="fa-solid fa-calendar-xmark"></i>
+
+                </div>
+
+                <div>
+
+                    <p class="text-xs text-slate-500 font-medium">مؤجلة</p>
+
+                    <h3 id="statPostponed" class="text-2xl font-extrabold text-rose-600">0</h3>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3 col-span-2 sm:col-span-1">
+
+                <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg shrink-0">
+
+                    <i class="fa-solid fa-ban"></i>
+
+                </div>
+
+                <div>
+
+                    <p class="text-xs text-slate-500 font-medium">ملغاة</p>
+
+                    <h3 id="statCancelled" class="text-2xl font-extrabold text-slate-600">0</h3>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- شريط البحث والفلترة -->
+
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+
+                <div class="md:col-span-4 relative">
+
+                    <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="ابحث باسم التاجر، المتجر، أو الهاتف..." 
+
+                        class="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+
+                </div>
+
+
+
+                <div class="md:col-span-3">
+
+                    <select id="regionFilter" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+
+                        <option value="">كل المناطق</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="md:col-span-2">
+
+                    <select id="statusFilter" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+
+                        <option value="">كل الحالات</option>
+
+                        <option value="مجدولة">مجدولة</option>
+
+                        <option value="تمت الزيارة">تمت الزيارة</option>
+
+                        <option value="مؤجلة">مؤجلة</option>
+
+                        <option value="ملغاة">ملغاة</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="md:col-span-3 flex gap-2">
+
+                    <input type="date" id="dateFilter" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+
+                    <button onclick="resetFilters()" title="إعادة تعيين الفلاتر" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-sm transition shrink-0">
+
+                        <i class="fa-solid fa-rotate-right"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs sm:text-sm">
+
+                <div class="flex items-center gap-2 text-slate-500">
+
+                    <i class="fa-solid fa-database text-emerald-500"></i>
+
+                    <span>البيانات محفوظة تلقائياً في المتصفح (localStorage)</span>
+
+                    <span class="hidden sm:inline text-slate-300">|</span>
+
+                    <span id="filteredCountText" class="font-semibold text-slate-700">عرض 0 زيارة</span>
+
+                </div>
+
+                <button onclick="openClearConfirmModal()" class="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5">
+
+                    <i class="fa-solid fa-trash-can"></i>
+
+                    <span>مسح الكل</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- عرض البيانات -->
+
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+
+            <div class="hidden md:block overflow-x-auto">
+
+                <table class="w-full text-right border-collapse">
+
+                    <thead>
+
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-sm">
+
+                            <th class="py-3.5 px-4 font-bold">#</th>
+
+                            <th class="py-3.5 px-4 font-bold">اسم المتجر</th>
+
+                            <th class="py-3.5 px-4 font-bold">اسم التاجر</th>
+
+                            <th class="py-3.5 px-4 font-bold">رقم الهاتف</th>
+
+                            <th class="py-3.5 px-4 font-bold">المنطقة</th>
+
+                            <th class="py-3.5 px-4 font-bold">التاريخ</th>
+
+                            <th class="py-3.5 px-4 font-bold">الحالة</th>
+
+                            <th class="py-3.5 px-4 font-bold text-center">إجراءات</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="visitsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+
+                </table>
+
+            </div>
+
+
+
+            <div id="visitsMobileList" class="md:hidden divide-y divide-slate-100"></div>
+
+
+
+            <div id="emptyState" class="hidden py-16 px-4 text-center">
+
+                <div class="w-20 h-20 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-3xl mb-4">
+
+                    <i class="fa-solid fa-folder-open"></i>
+
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-700 mb-1">لا توجد زيارات مطابقة</h3>
+
+                <p class="text-sm text-slate-500 mb-5">يمكنك إضافة زيارة جديدة مجدولة أو استيراد قائمة المتاجر من ملف إكسل.</p>
+
+                <div class="flex flex-wrap justify-center gap-3">
+
+                    <button onclick="openVisitModal()" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition">
+
+                        <i class="fa-solid fa-calendar-plus"></i>
+
+                        <span>إضافة زيارة مجدولة</span>
+
+                    </button>
+
+                    <button onclick="openStoreModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition">
+
+                        <i class="fa-solid fa-store"></i>
+
+                        <span>إضافة متجر جديد</span>
+
+                    </button>
+
+                    <button onclick="triggerExcelImport()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition">
+
+                        <i class="fa-solid fa-file-excel"></i>
+
+                        <span>استيراد متاجر إكسل</span>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 text-center text-xs text-slate-500">
+
+        تم تصميم البرنامج للعمل محلياً بشكل كامل مع حفظ دائم للبيانات على جهازك.
+
+    </footer>
+
+
+
+    <!-- نافذة إضافة / تعديل زيارة -->
+
+    <div id="visitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden fade-in">
+
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+
+                <h2 id="visitModalTitle" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+
+                    <i class="fa-solid fa-calendar-plus text-brand-600"></i>
+
+                    <span>إضافة زيارة مجدولة</span>
+
+                </h2>
+
+                <button onclick="closeVisitModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+
+                    <i class="fa-solid fa-xmark"></i>
+
+                </button>
+
+            </div>
+
+            
+
+            <form id="visitForm" onsubmit="saveVisitForm(event)" class="p-6 space-y-4">
+
+                <input type="hidden" id="visitId">
+
+
+
+                <div>
+
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">المنطقة <span class="text-rose-500">*</span></label>
+
+                    <select id="visitRegionSelect" required onchange="onVisitRegionChange()"
+
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+
+                        <option value="">-- اختر المنطقة أولاً --</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div>
+
+                    <div class="flex items-center justify-between mb-1">
+
+                        <label class="block text-sm font-semibold text-slate-700">المتجر <span class="text-rose-500">*</span></label>
+
+                        <button type="button" onclick="openStoreModal(true)" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 cursor-pointer">
+
+                            <i class="fa-solid fa-plus"></i>
+
+                            <span>إضافة متجر جديد يدوياً</span>
+
+                        </button>
+
+                    </div>
+
+                    <select id="visitStoreSelect" required onchange="onVisitStoreChange()"
+
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+
+                        <option value="">-- اختر المنطقة لعرض المتاجر --</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+
+                    <div>
+
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">اسم التاجر</label>
+
+                        <input type="text" id="visitMerchantDisplay" readonly placeholder="يظهر تلقائياً..."
+
+                            class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700">
+
+                    </div>
+
+                    <div>
+
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">رقم الهاتف</label>
+
+                        <input type="tel" id="visitPhoneDisplay" readonly dir="ltr" placeholder="يظهر تلقائياً..."
+
+                            class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 text-right font-mono">
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">تاريخ الزيارة <span class="text-rose-500">*</span></label>
+
+                        <input type="date" id="visitDate" required
+
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+
+                    </div>
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">حالة الزيارة</label>
+
+                        <select id="visitStatus" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+
+                            <option value="مجدولة">مجدولة</option>
+
+                            <option value="تمت الزيارة">تمت الزيارة</option>
+
+                            <option value="مؤجلة">مؤجلة</option>
+
+                            <option value="ملغاة">ملغاة</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <div>
+
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">ملاحظات (اختياري)</label>
+
+                    <textarea id="visitNotes" rows="2" placeholder="أي تفاصيل إضافية حول الطلبية أو موعد الزيارة القادمة..."
+
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white resize-none"></textarea>
+
+                </div>
+
+
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+
+                    <button type="button" onclick="closeVisitModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+
+                        إلغاء
+
+                    </button>
+
+                    <button type="submit" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-bold shadow transition flex items-center gap-2">
+
+                        <i class="fa-solid fa-floppy-disk"></i>
+
+                        <span>حفظ الزيارة</span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- نافذة إضافة متجر جديد يدوياً -->
+
+    <div id="storeModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in">
+
+            <div class="bg-indigo-50 px-6 py-4 border-b border-indigo-100 flex items-center justify-between">
+
+                <h2 class="text-lg font-bold text-indigo-800 flex items-center gap-2">
+
+                    <i class="fa-solid fa-store text-indigo-600"></i>
+
+                    <span>إضافة متجر جديد يدوياً</span>
+
+                </h2>
+
+                <button onclick="closeStoreModal()" class="w-8 h-8 rounded-lg hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
+
+                    <i class="fa-solid fa-xmark"></i>
+
+                </button>
+
+            </div>
+
+            
+
+            <form id="storeForm" onsubmit="saveStoreForm(event)" class="p-6 space-y-4">
+
+                <div>
+
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">اسم المتجر <span class="text-rose-500">*</span></label>
+
+                    <input type="text" id="newStoreName" required placeholder="مثال: سوبر ماركت النور"
+
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+
+                </div>
+
+                <div>
+
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">اسم التاجر <span class="text-rose-500">*</span></label>
+
+                    <input type="text" id="newMerchantName" required placeholder="مثال: أحمد محمود"
+
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">رقم الهاتف <span class="text-rose-500">*</span></label>
+
+                        <input type="tel" id="newStorePhone" required placeholder="0944123456" dir="ltr"
+
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+
+                    </div>
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">المنطقة <span class="text-rose-500">*</span></label>
+
+                        <input type="text" id="newStoreRegion" required placeholder="مثال: الحمرا" list="regionSuggestions"
+
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+
+                        <datalist id="regionSuggestions"></datalist>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+
+                    <button type="button" onclick="closeStoreModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+
+                        إلغاء
+
+                    </button>
+
+                    <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow transition flex items-center gap-2">
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        <span>حفظ المتجر</span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- نافذة إرسال تقرير واتساب -->
+
+    <div id="whatsappReportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden fade-in">
+
+            <div class="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex items-center justify-between shrink-0">
+
+                <h2 class="text-lg font-bold text-emerald-800 flex items-center gap-2.5">
+
+                    <span class="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center text-lg shadow-sm">
+
+                        <i class="fa-brands fa-whatsapp"></i>
+
+                    </span>
+
+                    <span>إرسال تقرير الزيارات عبر واتساب</span>
+
+                </h2>
+
+                <button onclick="closeWhatsAppReportModal()" class="w-8 h-8 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition">
+
+                    <i class="fa-solid fa-xmark"></i>
+
+                </button>
+
+            </div>
+
+
+
+            <div class="p-5 sm:p-6 overflow-y-auto flex-grow space-y-4">
+
+                <div>
+
+                    <label class="block text-sm font-bold text-slate-700 mb-2">نطاق التقرير</label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-emerald-50/50 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+
+                            <input type="radio" name="reportScope" value="today" checked onchange="onReportOptionChange()" class="accent-emerald-600">
+
+                            <span class="text-sm font-semibold text-slate-700">زيارات اليوم</span>
+
+                        </label>
+
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-emerald-50/50 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+
+                            <input type="radio" name="reportScope" value="filtered" onchange="onReportOptionChange()" class="accent-emerald-600">
+
+                            <span class="text-sm font-semibold text-slate-700">النتائج المفلترة حالياً</span>
+
+                        </label>
+
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-emerald-50/50 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+
+                            <input type="radio" name="reportScope" value="all" onchange="onReportOptionChange()" class="accent-emerald-600">
+
+                            <span class="text-sm font-semibold text-slate-700">جميع الزيارات</span>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">
+
+                            رقم واتساب المدير / المستلم <span class="text-xs font-normal text-slate-400">(اختياري)</span>
+
+                        </label>
+
+                        <input type="tel" id="managerPhoneInput" dir="ltr" oninput="saveReportPreferences()" placeholder="963944123456"
+
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+
+                    </div>
+
+                    <div>
+
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">
+
+                            اسم مندوب المبيعات <span class="text-xs font-normal text-slate-400">(توقيع التقرير)</span>
+
+                        </label>
+
+                        <input type="text" id="salesRepNameInput" oninput="saveReportPreferences(); generateWhatsAppReport();" placeholder="مثال: سامر الأحمد"
+
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+
+                    <p class="text-xs font-bold text-slate-600 mb-2.5">تخصيص محتوى التقرير:</p>
+
+                    <div class="flex flex-wrap gap-x-6 gap-y-2.5 text-sm">
+
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+
+                            <input type="checkbox" id="optIncludePhones" checked onchange="onReportOptionChange()" class="w-4 h-4 rounded accent-emerald-600">
+
+                            <span class="text-slate-700 font-medium">تضمين أرقام الهواتف</span>
+
+                        </label>
+
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+
+                            <input type="checkbox" id="optIncludeNotes" checked onchange="onReportOptionChange()" class="w-4 h-4 rounded accent-emerald-600">
+
+                            <span class="text-slate-700 font-medium">تضمين الملاحظات</span>
+
+                        </label>
+
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+
+                            <input type="checkbox" id="optGroupByRegion" onchange="onReportOptionChange()" class="w-4 h-4 rounded accent-emerald-600">
+
+                            <span class="text-slate-700 font-medium">تجميع الزيارات حسب المنطقة</span>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+
+                <div>
+
+                    <div class="flex items-center justify-between mb-1.5">
+
+                        <label class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+
+                            <i class="fa-regular fa-eye text-emerald-600"></i>
+
+                            <span>معاينة التقرير</span>
+
+                        </label>
+
+                        <span id="reportCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0 زيارة</span>
+
+                    </div>
+
+                    <textarea id="whatsappReportPreview" rows="10"
+
+                        class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed font-cairo focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white resize-y"></textarea>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+
+                <button onclick="closeWhatsAppReportModal()" class="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold transition">
+
+                    إغلاق
+
+                </button>
+
+                <div class="flex items-center gap-2">
+
+                    <button onclick="copyWhatsAppReport()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-bold shadow transition cursor-pointer">
+
+                        <i class="fa-regular fa-copy"></i>
+
+                        <span>نسخ التقرير</span>
+
+                    </button>
+
+                    <button onclick="sendWhatsAppReport()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-xl text-sm font-bold shadow transition cursor-pointer">
+
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+
+                        <span>إرسال عبر واتساب</span>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- نافذة معاينة استيراد الإكسل -->
+
+    <div id="excelPreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+
+            <div class="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex items-center justify-between">
+
+                <h2 class="text-lg font-bold text-emerald-800 flex items-center gap-2">
+
+                    <i class="fa-solid fa-file-excel"></i>
+
+                    <span>معاينة المتاجر قبل الاستيراد</span>
+
+                </h2>
+
+                <button onclick="closeExcelPreviewModal()" class="w-8 h-8 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition">
+
+                    <i class="fa-solid fa-xmark"></i>
+
+                </button>
+
+            </div>
+
+            
+
+            <div class="p-6 overflow-y-auto flex-grow space-y-4">
+
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-sm">
+
+                    <span id="previewSummary" class="font-semibold text-slate-700">تم العثور على 0 متجر جاهز للاستيراد.</span>
+
+                    <span class="text-xs text-slate-500">سيتم إضافة المتاجر إلى الدليل لتتمكن من جدولتها لاحقاً.</span>
+
+                </div>
+
+
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+
+                    <table class="w-full text-right text-sm border-collapse">
+
+                        <thead>
+
+                            <tr class="bg-slate-100 text-slate-700">
+
+                                <th class="py-2.5 px-3 font-bold">#</th>
+
+                                <th class="py-2.5 px-3 font-bold">اسم المتجر</th>
+
+                                <th class="py-2.5 px-3 font-bold">اسم التاجر</th>
+
+                                <th class="py-2.5 px-3 font-bold">رقم الهاتف</th>
+
+                                <th class="py-2.5 px-3 font-bold">المنطقة</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="excelPreviewBody" class="divide-y divide-slate-100"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-2">
+
+                <button onclick="closeExcelPreviewModal()" class="px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold transition">
+
+                    إلغاء
+
+                </button>
+
+                <button onclick="confirmExcelImport()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow transition flex items-center gap-2">
+
+                    <i class="fa-solid fa-check"></i>
+
+                    <span>تأكيد واستيراد المتاجر</span>
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- نافذة تأكيد الحذف -->
+
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center fade-in">
+
+            <div class="w-16 h-16 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-4">
+
+                <i class="fa-solid fa-triangle-exclamation"></i>
+
+            </div>
+
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-800 mb-2">تأكيد الحذف</h3>
+
+            <p id="confirmMessage" class="text-sm text-slate-500 mb-6">هل أنت متأكد من المتابعة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+
+            <div class="flex items-center justify-center gap-3">
+
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+
+                    إلغاء
+
+                </button>
+
+                <button id="confirmActionBtn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-bold shadow transition">
+
+                    نعم، متابعة
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+
+
+    <button onclick="openVisitModal()" title="إضافة زيارة مجدولة"
+
+        class="md:hidden fixed bottom-6 right-5 z-40 w-14 h-14 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white shadow-xl flex items-center justify-center text-2xl transition cursor-pointer">
+
+        <i class="fa-solid fa-plus"></i>
+
+    </button>
+
+
+
+    <script>
+
+        const STORAGE_KEY = 'sales_rep_visits_data_v1';
+
+        const STORES_KEY = 'sales_rep_stores_data_v1';
+
+        const PREFS_KEY = 'sales_rep_preferences_v1';
+
+
+
+        let visits = [];
+
+        let stores = [];
+
+        let currentFilteredVisits = [];
+
+        let pendingExcelData = [];
+
+        let lastSelectedExcelFile = null;
+
+        let confirmCallback = null;
+
+        let returnToVisitModalAfterStore = false;
+
+        let memoryStorageFallback = {};
+
+        let storageAvailable = true;
+
+        const WINDOW_NAME_PREFIX = 'SALES_REP_APP_STATE_V1:';
+
+
+
+        function readWindowNameStore() {
+
+            try {
+
+                if (typeof window === 'undefined' || typeof window.name !== 'string') return {};
+
+                if (!window.name.startsWith(WINDOW_NAME_PREFIX)) return {};
+
+                const parsed = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+
+                return parsed && typeof parsed === 'object' ? parsed : {};
+
+            } catch (e) {
+
+                return {};
+
+            }
+
+        }
+
+
+
+        function writeWindowNameStore(obj) {
+
+            try {
+
+                if (typeof window === 'undefined') return;
+
+                const serialized = WINDOW_NAME_PREFIX + JSON.stringify(obj);
+
+                if (serialized.length < 1800000) {
+
+                    window.name = serialized;
+
+                }
+
+            } catch (e) {}
+
+        }
+
+
+
+        function safeStorageGet(key) {
+
+            try {
+
+                if (typeof window !== 'undefined' && window.localStorage) {
+
+                    const val = window.localStorage.getItem(key);
+
+                    if (val !== null) {
+
+                        memoryStorageFallback[key] = val;
+
+                        return val;
+
+                    }
+
+                }
+
+            } catch (e) {
+
+                storageAvailable = false;
+
+            }
+
+            if (Object.prototype.hasOwnProperty.call(memoryStorageFallback, key)) {
+
+                return memoryStorageFallback[key];
+
+            }
+
+            const winStore = readWindowNameStore();
+
+            if (Object.prototype.hasOwnProperty.call(winStore, key)) {
+
+                memoryStorageFallback[key] = winStore[key];
+
+                return winStore[key];
+
+            }
+
+            return null;
+
+        }
+
+
+
+        function safeStorageSet(key, value) {
+
+            memoryStorageFallback[key] = value;
+
+            const winStore = readWindowNameStore();
+
+            winStore[key] = value;
+
+            writeWindowNameStore(winStore);
+
+            try {
+
+                if (typeof window !== 'undefined' && window.localStorage) {
+
+                    window.localStorage.setItem(key, value);
+
+                    storageAvailable = true;
+
+                    return true;
+
+                }
+
+            } catch (e) {
+
+                storageAvailable = false;
+
+            }
+
+            return false;
+
+        }
+
+
+
+        function readStoresFromAnySource() {
+
+            const candidates = [];
+
+            try {
+
+                if (typeof window !== 'undefined' && window.localStorage) {
+
+                    const lsRaw = window.localStorage.getItem(STORES_KEY);
+
+                    if (lsRaw) {
+
+                        const parsed = JSON.parse(lsRaw);
+
+                        if (Array.isArray(parsed)) candidates.push(parsed);
+
+                    }
+
+                }
+
+            } catch (e) {}
+
+
+
+            const winStore = readWindowNameStore();
+
+            if (winStore && winStore[STORES_KEY]) {
+
+                try {
+
+                    const parsed = typeof winStore[STORES_KEY] === 'string'
+
+                        ? JSON.parse(winStore[STORES_KEY])
+
+                        : winStore[STORES_KEY];
+
+                    if (Array.isArray(parsed)) candidates.push(parsed);
+
+                } catch (e) {}
+
+            }
+
+
+
+            if (memoryStorageFallback[STORES_KEY]) {
+
+                try {
+
+                    const parsed = JSON.parse(memoryStorageFallback[STORES_KEY]);
+
+                    if (Array.isArray(parsed)) candidates.push(parsed);
+
+                } catch (e) {}
+
+            }
+
+
+
+            const merged = [];
+
+            candidates.forEach(list => {
+
+                list.forEach(st => {
+
+                    if (!st || !st.storeName) return;
+
+                    const exists = merged.some(m =>
+
+                        (m.id && st.id && m.id === st.id) ||
+
+                        (m.storeName.trim() === String(st.storeName).trim() &&
+
+                         (m.region || '').trim() === (st.region || '').trim())
+
+                    );
+
+                    if (!exists) merged.push(st);
+
+                });
+
+            });
+
+            return merged;
+
+        }
+
+
+
+        function getTodayString() {
+
+            const d = new Date();
+
+            const year = d.getFullYear();
+
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+
+            const day = String(d.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+
+        }
+
+
+
+        function getDefaultDemoData() {
+
+            const today = getTodayString();
+
+            return [
+
+                { id: 'demo-1', storeName: 'سوبر ماركت النور', merchantName: 'أحمد العلي', phone: '0944123456', region: 'الحمرا', date: today, status: 'مجدولة', notes: 'طلب عرض أسعار جديد للمواد الغذائية' },
+
+                { id: 'demo-2', storeName: 'مؤسسة البركة التجارية', merchantName: 'محمد الخالد', phone: '0933987654', region: 'الوعر', date: today, status: 'تمت الزيارة', notes: 'تم استلام الدفعة الأولى وتأكيد الطلبية' },
+
+                { id: 'demo-3', storeName: 'محلات الأمل', merchantName: 'سامر الحسن', phone: '0955667788', region: 'وسط المدينة', date: today, status: 'مؤجلة', notes: 'التاجر خارج المحل، إعادة الزيارة غداً' }
+
+            ];
+
+        }
+
+
+
+        function loadVisits() {
+
+            try {
+
+                const raw = safeStorageGet(STORAGE_KEY);
+
+                if (raw === null) {
+
+                    visits = getDefaultDemoData();
+
+                    saveVisits();
+
+                } else {
+
+                    const parsed = JSON.parse(raw);
+
+                    visits = Array.isArray(parsed) ? parsed : [];
+
+                }
+
+            } catch (e) {
+
+                visits = [];
+
+            }
+
+            loadStores();
+
+        }
+
+
+
+        function saveVisits() {
+
+            try {
+
+                const serialized = JSON.stringify(visits);
+
+                const persisted = safeStorageSet(STORAGE_KEY, serialized);
+
+                if (!persisted && !storageAvailable) {
+
+                    showToast('تنبيه: المتصفح يمنع الحفظ الدائم، تم الحفظ مؤقتاً في الجلسة', 'info');
+
+                }
+
+            } catch (e) {
+
+                showToast('حدث خطأ أثناء حفظ البيانات في المتصفح', 'error');
+
+            }
+
+        }
+
+
+
+        function loadStores() {
+
+            try {
+
+                stores = readStoresFromAnySource();
+
+                visits.forEach(v => {
+
+                    if (!v.storeName) return;
+
+                    const exists = stores.some(s =>
+
+                        s.storeName.trim() === v.storeName.trim() && (s.region || '').trim() === (v.region || '').trim()
+
+                    );
+
+                    if (!exists) {
+
+                        stores.push({
+
+                            id: 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+
+                            storeName: v.storeName.trim(),
+
+                            merchantName: v.merchantName || '-',
+
+                            phone: v.phone || '-',
+
+                            region: (v.region || 'غير محددة').trim()
+
+                        });
+
+                    }
+
+                });
+
+                saveStores();
+
+            } catch (e) {
+
+                stores = [];
+
+            }
+
+        }
+
+
+
+        function saveStores() {
+
+            try {
+
+                const serialized = JSON.stringify(stores);
+
+                const winStore = readWindowNameStore();
+
+                winStore[STORES_KEY] = serialized;
+
+                writeWindowNameStore(winStore);
+
+                memoryStorageFallback[STORES_KEY] = serialized;
+
+                safeStorageSet(STORES_KEY, serialized);
+
+            } catch (e) {}
+
+        }
+
+
+
+        function loadReportPreferences() {
+
+            try {
+
+                const raw = safeStorageGet(PREFS_KEY);
+
+                if (!raw) return;
+
+                const prefs = JSON.parse(raw);
+
+                if (prefs.managerPhone !== undefined) document.getElementById('managerPhoneInput').value = prefs.managerPhone;
+
+                if (prefs.salesRepName !== undefined) document.getElementById('salesRepNameInput').value = prefs.salesRepName;
+
+                if (typeof prefs.includePhones === 'boolean') document.getElementById('optIncludePhones').checked = prefs.includePhones;
+
+                if (typeof prefs.includeNotes === 'boolean') document.getElementById('optIncludeNotes').checked = prefs.includeNotes;
+
+                if (typeof prefs.groupByRegion === 'boolean') document.getElementById('optGroupByRegion').checked = prefs.groupByRegion;
+
+            } catch (e) {}
+
+        }
+
+
+
+        function saveReportPreferences() {
+
+            try {
+
+                const prefs = {
+
+                    managerPhone: document.getElementById('managerPhoneInput').value.trim(),
+
+                    salesRepName: document.getElementById('salesRepNameInput').value.trim(),
+
+                    includePhones: document.getElementById('optIncludePhones').checked,
+
+                    includeNotes: document.getElementById('optIncludeNotes').checked,
+
+                    groupByRegion: document.getElementById('optGroupByRegion').checked
+
+                };
+
+                safeStorageSet(PREFS_KEY, JSON.stringify(prefs));
+
+            } catch (e) {}
+
+        }
+
+
+
+        function initApp() {
+
+            loadVisits();
+
+            loadReportPreferences();
+
+            updateUI();
+
+        }
+
+
+
+        if (document.readyState === 'loading') {
+
+            window.addEventListener('DOMContentLoaded', initApp);
+
+        } else {
+
+            initApp();
+
+        }
+
+
+
+        function updateUI() {
+
+            updateStats();
+
+            updateRegionFilterOptions();
+
+            applyFilters();
+
+        }
+
+
+
+        function updateStats() {
+
+            document.getElementById('statTotal').textContent = visits.length;
+
+            document.getElementById('statCompleted').textContent = visits.filter(v => v.status === 'تمت الزيارة').length;
+
+            document.getElementById('statPending').textContent = visits.filter(v => v.status === 'مجدولة' || v.status === 'قيد الانتظار').length;
+
+            document.getElementById('statPostponed').textContent = visits.filter(v => v.status === 'مؤجلة').length;
+
+            document.getElementById('statCancelled').textContent = visits.filter(v => v.status === 'ملغاة').length;
+
+        }
+
+
+
+        function updateRegionFilterOptions() {
+
+            const regionSelect = document.getElementById('regionFilter');
+
+            const datalist = document.getElementById('regionSuggestions');
+
+            const currentVal = regionSelect.value;
+
+
+
+            const allRegions = [
+
+                ...visits.map(v => (v.region || '').trim()),
+
+                ...stores.map(s => (s.region || '').trim())
+
+            ].filter(Boolean);
+
+            const regions = [...new Set(allRegions)].sort();
+
+
+
+            regionSelect.innerHTML = '<option value="">كل المناطق</option>';
+
+            datalist.innerHTML = '';
+
+
+
+            regions.forEach(reg => {
+
+                const opt = document.createElement('option');
+
+                opt.value = reg;
+
+                opt.textContent = reg;
+
+                regionSelect.appendChild(opt);
+
+
+
+                const dOpt = document.createElement('option');
+
+                dOpt.value = reg;
+
+                datalist.appendChild(dOpt);
+
+            });
+
+
+
+            if (regions.includes(currentVal)) regionSelect.value = currentVal;
+
+        }
+
+
+
+        function applyFilters() {
+
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const region = document.getElementById('regionFilter').value;
+
+            const status = document.getElementById('statusFilter').value;
+
+            const date = document.getElementById('dateFilter').value;
+
+
+
+            currentFilteredVisits = visits.filter(v => {
+
+                const matchQuery = !query ||
+
+                    (v.storeName || '').toLowerCase().includes(query) ||
+
+                    (v.merchantName || '').toLowerCase().includes(query) ||
+
+                    (v.phone || '').toLowerCase().includes(query) ||
+
+                    (v.region || '').toLowerCase().includes(query);
+
+                const matchRegion = !region || v.region === region;
+
+                const matchStatus = !status || v.status === status;
+
+                const matchDate = !date || v.date === date;
+
+                return matchQuery && matchRegion && matchStatus && matchDate;
+
+            });
+
+
+
+            document.getElementById('filteredCountText').textContent = `عرض ${currentFilteredVisits.length} من أصل ${visits.length} زيارة`;
+
+            renderVisits(currentFilteredVisits);
+
+        }
+
+
+
+        function resetFilters() {
+
+            document.getElementById('searchInput').value = '';
+
+            document.getElementById('regionFilter').value = '';
+
+            document.getElementById('statusFilter').value = '';
+
+            document.getElementById('dateFilter').value = '';
+
+            applyFilters();
+
+        }
+
+
+
+        function getStatusBadge(status) {
+
+            if (status === 'تمت الزيارة') return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check"></i> تمت الزيارة</span>`;
+
+            if (status === 'مؤجلة') return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700"><i class="fa-solid fa-pause"></i> مؤجلة</span>`;
+
+            if (status === 'ملغاة') return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700"><i class="fa-solid fa-ban"></i> ملغاة</span>`;
+
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700"><i class="fa-regular fa-clock"></i> مجدولة</span>`;
+
+        }
+
+
+
+        function formatPhoneForWhatsApp(phone) {
+
+            let digits = String(phone || '').replace(/[^\d]/g, '');
+
+            if (digits.startsWith('00')) digits = digits.slice(2);
+
+            else if (digits.startsWith('0')) digits = '963' + digits.slice(1);
+
+            return digits;
+
+        }
+
+
+
+        function escapeHtml(text) {
+
+            const div = document.createElement('div');
+
+            div.textContent = text || '';
+
+            return div.innerHTML;
+
+        }
+
+
+
+        function renderVisits(list) {
+
+            const tbody = document.getElementById('visitsTableBody');
+
+            const mobileList = document.getElementById('visitsMobileList');
+
+            const emptyState = document.getElementById('emptyState');
+
+
+
+            tbody.innerHTML = '';
+
+            mobileList.innerHTML = '';
+
+
+
+            if (list.length === 0) {
+
+                emptyState.classList.remove('hidden');
+
+                return;
+
+            }
+
+            emptyState.classList.add('hidden');
+
+
+
+            list.forEach((v, idx) => {
+
+                const waNumber = formatPhoneForWhatsApp(v.phone);
+
+                const safeStore = escapeHtml(v.storeName);
+
+                const safeMerchant = escapeHtml(v.merchantName);
+
+                const safePhone = escapeHtml(v.phone);
+
+                const safeRegion = escapeHtml(v.region);
+
+                const safeDate = escapeHtml(v.date);
+
+                const safeNotes = escapeHtml(v.notes);
+
+
+
+                const tr = document.createElement('tr');
+
+                tr.className = 'hover:bg-slate-50 transition';
+
+                tr.innerHTML = `
+
+                    <td class="py-3.5 px-4 text-slate-400 font-medium">${idx + 1}</td>
+
+                    <td class="py-3.5 px-4"><div class="font-bold text-slate-800">${safeStore}</div>${safeNotes ? `<div class="text-xs text-slate-400 mt-0.5 truncate max-w-[200px]">${safeNotes}</div>` : ''}</td>
+
+                    <td class="py-3.5 px-4 text-slate-700 font-medium">${safeMerchant}</td>
+
+                    <td class="py-3.5 px-4"><div class="flex items-center gap-2" dir="ltr"><span class="font-mono text-slate-700">${safePhone}</span><a href="tel:${safePhone}" class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-phone text-xs"></i></a><a href="https://wa.me/${waNumber}" target="_blank" rel="noopener" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition"><i class="fa-brands fa-whatsapp text-sm"></i></a></div></td>
+
+                    <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-slate-600"><i class="fa-solid fa-location-dot text-slate-400 text-xs"></i> ${safeRegion}</span></td>
+
+                    <td class="py-3.5 px-4 text-slate-600 font-mono text-xs">${safeDate}</td>
+
+                    <td class="py-3.5 px-4"><button onclick="cycleStatus('${v.id}')" class="cursor-pointer hover:opacity-80 transition">${getStatusBadge(v.status)}</button></td>
+
+                    <td class="py-3.5 px-4"><div class="flex items-center justify-center gap-1.5"><button onclick="editVisit('${v.id}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-brand-100 text-slate-600 hover:text-brand-700 flex items-center justify-center transition"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="confirmDeleteVisit('${v.id}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"><i class="fa-solid fa-trash"></i></button></div></td>
+
+                `;
+
+                tbody.appendChild(tr);
+
+
+
+                const card = document.createElement('div');
+
+                card.className = 'p-4 space-y-3 hover:bg-slate-50 transition';
+
+                card.innerHTML = `
+
+                    <div class="flex items-start justify-between gap-2"><div><h4 class="font-bold text-slate-800 text-base">${safeStore}</h4><p class="text-sm text-slate-600 flex items-center gap-1.5 mt-0.5"><i class="fa-regular fa-user text-slate-400 text-xs"></i> ${safeMerchant}</p></div><button onclick="cycleStatus('${v.id}')" class="shrink-0">${getStatusBadge(v.status)}</button></div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100"><div class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-brand-500"></i><span class="font-medium">${safeRegion}</span></div><div class="flex items-center gap-1.5 font-mono"><i class="fa-regular fa-calendar text-brand-500"></i><span>${safeDate}</span></div></div>
+
+                    ${safeNotes ? `<p class="text-xs text-slate-500 bg-amber-50/60 border border-amber-100 p-2 rounded-lg">${safeNotes}</p>` : ''}
+
+                    <div class="flex items-center justify-between pt-1 gap-2"><div class="flex items-center gap-2"><a href="tel:${safePhone}" class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-phone"></i> اتصال</a><a href="https://wa.me/${waNumber}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold"><i class="fa-brands fa-whatsapp text-sm"></i> واتساب</a></div><div class="flex items-center gap-1.5"><button onclick="editVisit('${v.id}')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="confirmDeleteVisit('${v.id}')" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-trash"></i></button></div></div>
+
+                `;
+
+                mobileList.appendChild(card);
+
+            });
+
+        }
+
+
+
+        function cycleStatus(id) {
+
+            const visit = visits.find(v => v.id === id);
+
+            if (!visit) return;
+
+            const order = ['مجدولة', 'تمت الزيارة', 'مؤجلة', 'ملغاة'];
+
+            visit.status = order[(order.indexOf(visit.status) + 1) % order.length];
+
+            saveVisits();
+
+            updateUI();
+
+            showToast(`تم تغيير الحالة إلى: ${visit.status}`, 'info');
+
+        }
+
+
+
+        function populateVisitRegionSelect(selectedRegion = '') {
+
+            const sel = document.getElementById('visitRegionSelect');
+
+            const regions = [...new Set(stores.map(s => (s.region || '').trim()).filter(Boolean))].sort();
+
+            sel.innerHTML = '<option value="">-- اختر المنطقة أولاً --</option>';
+
+            regions.forEach(reg => {
+
+                const opt = document.createElement('option');
+
+                opt.value = reg;
+
+                opt.textContent = reg;
+
+                sel.appendChild(opt);
+
+            });
+
+            if (selectedRegion && regions.includes(selectedRegion)) sel.value = selectedRegion;
+
+        }
+
+
+
+        function onVisitRegionChange(selectedStoreId = '') {
+
+            const region = document.getElementById('visitRegionSelect').value;
+
+            const storeSel = document.getElementById('visitStoreSelect');
+
+            document.getElementById('visitMerchantDisplay').value = '';
+
+            document.getElementById('visitPhoneDisplay').value = '';
+
+            if (!region) {
+
+                storeSel.innerHTML = '<option value="">-- اختر المنطقة لعرض المتاجر --</option>';
+
+                return;
+
+            }
+
+            const matchingStores = stores.filter(s => (s.region || '').trim() === region);
+
+            if (matchingStores.length === 0) {
+
+                storeSel.innerHTML = '<option value="">لا توجد متاجر في هذه المنطقة</option>';
+
+                return;
+
+            }
+
+            storeSel.innerHTML = '<option value="">-- اختر المتجر --</option>';
+
+            matchingStores.forEach(st => {
+
+                const opt = document.createElement('option');
+
+                opt.value = st.id;
+
+                opt.textContent = `${st.storeName} (${st.merchantName})`;
+
+                storeSel.appendChild(opt);
+
+            });
+
+            if (selectedStoreId) {
+
+                storeSel.value = selectedStoreId;
+
+                onVisitStoreChange();
+
+            }
+
+        }
+
+
+
+        function onVisitStoreChange() {
+
+            const st = stores.find(s => s.id === document.getElementById('visitStoreSelect').value);
+
+            document.getElementById('visitMerchantDisplay').value = st ? (st.merchantName || '') : '';
+
+            document.getElementById('visitPhoneDisplay').value = st ? (st.phone || '') : '';
+
+        }
+
+
+
+        function openVisitModal() {
+
+            document.getElementById('visitForm').reset();
+
+            document.getElementById('visitId').value = '';
+
+            document.getElementById('visitDate').value = getTodayString();
+
+            document.getElementById('visitStatus').value = 'مجدولة';
+
+            populateVisitRegionSelect();
+
+            onVisitRegionChange();
+
+            document.getElementById('visitModalTitle').innerHTML = `<i class="fa-solid fa-calendar-plus text-brand-600"></i><span>إضافة زيارة مجدولة</span>`;
+
+            const modal = document.getElementById('visitModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function closeVisitModal() {
+
+            const modal = document.getElementById('visitModal');
+
+            modal.classList.add('hidden');
+
+            modal.classList.remove('flex');
+
+        }
+
+
+
+        function openStoreModal(fromVisitModal = false) {
+
+            returnToVisitModalAfterStore = fromVisitModal;
+
+            document.getElementById('storeForm').reset();
+
+            if (fromVisitModal) {
+
+                const currentRegion = document.getElementById('visitRegionSelect').value;
+
+                if (currentRegion) document.getElementById('newStoreRegion').value = currentRegion;
+
+            }
+
+            const modal = document.getElementById('storeModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function closeStoreModal() {
+
+            const modal = document.getElementById('storeModal');
+
+            modal.classList.add('hidden');
+
+            modal.classList.remove('flex');
+
+        }
+
+
+
+        function saveStoreForm(event) {
+
+            event.preventDefault();
+
+            const newStore = {
+
+                id: 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+
+                storeName: document.getElementById('newStoreName').value.trim(),
+
+                merchantName: document.getElementById('newMerchantName').value.trim(),
+
+                phone: document.getElementById('newStorePhone').value.trim(),
+
+                region: document.getElementById('newStoreRegion').value.trim()
+
+            };
+
+            stores.unshift(newStore);
+
+            saveStores();
+
+            updateRegionFilterOptions();
+
+            closeStoreModal();
+
+            showToast(`تمت إضافة متجر "${newStore.storeName}" بنجاح`, 'success');
+
+            if (returnToVisitModalAfterStore) {
+
+                populateVisitRegionSelect(newStore.region);
+
+                onVisitRegionChange(newStore.id);
+
+                returnToVisitModalAfterStore = false;
+
+            }
+
+        }
+
+
+
+        function editVisit(id) {
+
+            const visit = visits.find(v => v.id === id);
+
+            if (!visit) return;
+
+            let st = stores.find(s => s.storeName === visit.storeName && (s.region || '') === (visit.region || ''));
+
+            if (!st) {
+
+                st = { id: 'st-' + Date.now(), storeName: visit.storeName, merchantName: visit.merchantName || '-', phone: visit.phone || '-', region: visit.region || 'غير محددة' };
+
+                stores.push(st);
+
+                saveStores();
+
+            }
+
+            document.getElementById('visitId').value = visit.id;
+
+            populateVisitRegionSelect(st.region);
+
+            onVisitRegionChange(st.id);
+
+            document.getElementById('visitDate').value = visit.date || getTodayString();
+
+            document.getElementById('visitStatus').value = visit.status === 'قيد الانتظار' ? 'مجدولة' : (visit.status || 'مجدولة');
+
+            document.getElementById('visitNotes').value = visit.notes || '';
+
+            const modal = document.getElementById('visitModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function saveVisitForm(event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById('visitId').value;
+
+            const st = stores.find(s => s.id === document.getElementById('visitStoreSelect').value);
+
+            if (!st) {
+
+                showToast('يرجى اختيار المنطقة ثم المتجر أولاً', 'error');
+
+                return;
+
+            }
+
+            const data = {
+
+                storeName: st.storeName,
+
+                merchantName: st.merchantName,
+
+                phone: st.phone,
+
+                region: st.region,
+
+                date: document.getElementById('visitDate').value || getTodayString(),
+
+                status: document.getElementById('visitStatus').value,
+
+                notes: document.getElementById('visitNotes').value.trim()
+
+            };
+
+            if (id) {
+
+                const idx = visits.findIndex(v => v.id === id);
+
+                if (idx !== -1) visits[idx] = { ...visits[idx], ...data };
+
+                showToast('تم تحديث بيانات الزيارة بنجاح', 'success');
+
+            } else {
+
+                visits.unshift({ id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...data });
+
+                showToast('تمت إضافة الزيارة المجدولة بنجاح', 'success');
+
+            }
+
+            saveVisits();
+
+            updateUI();
+
+            closeVisitModal();
+
+        }
+
+
+
+        function openWhatsAppReportModal() {
+
+            loadReportPreferences();
+
+            generateWhatsAppReport();
+
+            const modal = document.getElementById('whatsappReportModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function closeWhatsAppReportModal() {
+
+            const modal = document.getElementById('whatsappReportModal');
+
+            modal.classList.add('hidden');
+
+            modal.classList.remove('flex');
+
+        }
+
+
+
+        function onReportOptionChange() {
+
+            saveReportPreferences();
+
+            generateWhatsAppReport();
+
+        }
+
+
+
+        function getStatusEmoji(status) {
+
+            if (status === 'تمت الزيارة') return '✅';
+
+            if (status === 'مؤجلة') return '⏸️';
+
+            if (status === 'ملغاة') return '❌';
+
+            return '🕒';
+
+        }
+
+
+
+        function generateWhatsAppReport() {
+
+            const scope = (document.querySelector('input[name="reportScope"]:checked') || {}).value || 'today';
+
+            const repName = document.getElementById('salesRepNameInput').value.trim();
+
+            const includePhones = document.getElementById('optIncludePhones').checked;
+
+            const includeNotes = document.getElementById('optIncludeNotes').checked;
+
+            const groupByRegion = document.getElementById('optGroupByRegion').checked;
+
+            const today = getTodayString();
+
+
+
+            let list = scope === 'today' ? visits.filter(v => v.date === today) : (scope === 'filtered' ? [...currentFilteredVisits] : [...visits]);
+
+            document.getElementById('reportCountBadge').textContent = `${list.length} زيارة`;
+
+
+
+            let lines = [
+
+                '📊 *تقرير زيارات مندوب المبيعات*',
+
+                `📅 التاريخ: ${today}`,
+
+                repName ? `👤 المندوب: ${repName}` : '',
+
+                '────────────────'
+
+            ].filter(Boolean);
+
+
+
+            if (groupByRegion) {
+
+                const grouped = {};
+
+                list.forEach(v => {
+
+                    const reg = (v.region || 'غير محددة').trim();
+
+                    if (!grouped[reg]) grouped[reg] = [];
+
+                    grouped[reg].push(v);
+
+                });
+
+                Object.keys(grouped).sort().forEach(reg => {
+
+                    lines.push(`\n📍 *منطقة: ${reg}*`);
+
+                    grouped[reg].forEach((v, idx) => {
+
+                        lines.push(`${idx + 1}. *${v.storeName}* (${v.merchantName}) — ${getStatusEmoji(v.status)} ${v.status}`);
+
+                        if (includePhones && v.phone && v.phone !== '-') lines.push(`   📞 ${v.phone}`);
+
+                        if (includeNotes && v.notes) lines.push(`   📝 ${v.notes}`);
+
+                    });
+
+                });
+
+            } else {
+
+                list.forEach((v, idx) => {
+
+                    lines.push(`\n${idx + 1}. *${v.storeName}* — ${getStatusEmoji(v.status)} ${v.status}`);
+
+                    lines.push(`   👤 ${v.merchantName} | 📍 ${v.region}`);
+
+                    if (includePhones && v.phone && v.phone !== '-') lines.push(`   📞 ${v.phone}`);
+
+                    if (includeNotes && v.notes) lines.push(`   📝 ${v.notes}`);
+
+                });
+
+            }
+
+            document.getElementById('whatsappReportPreview').value = lines.join('\n');
+
+        }
+
+
+
+        function copyWhatsAppReport() {
+
+            const textarea = document.getElementById('whatsappReportPreview');
+
+            textarea.select();
+
+            document.execCommand('copy');
+
+            showToast('تم نسخ التقرير إلى الحافظة', 'success');
+
+        }
+
+
+
+        function sendWhatsAppReport() {
+
+            saveReportPreferences();
+
+            const text = document.getElementById('whatsappReportPreview').value.trim();
+
+            const cleanPhone = formatPhoneForWhatsApp(document.getElementById('managerPhoneInput').value.trim());
+
+            const url = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+            window.open(url, '_blank', 'noopener');
+
+        }
+
+
+
+        function confirmDeleteVisit(id) {
+
+            const visit = visits.find(v => v.id === id);
+
+            if (!visit) return;
+
+            openConfirmModal('حذف الزيارة', `هل أنت متأكد من حذف "${visit.storeName}"؟`, () => {
+
+                visits = visits.filter(v => v.id !== id);
+
+                saveVisits();
+
+                updateUI();
+
+                showToast('تم حذف الزيارة بنجاح', 'success');
+
+            });
+
+        }
+
+
+
+        function openClearConfirmModal() {
+
+            if (visits.length === 0) return;
+
+            openConfirmModal('مسح جميع البيانات', 'سيتم حذف جميع الزيارات المسجلة. هل أنت متأكد؟', () => {
+
+                visits = [];
+
+                saveVisits();
+
+                updateUI();
+
+                showToast('تم مسح جميع البيانات', 'success');
+
+            });
+
+        }
+
+
+
+        function openConfirmModal(title, message, callback) {
+
+            document.getElementById('confirmTitle').textContent = title;
+
+            document.getElementById('confirmMessage').textContent = message;
+
+            confirmCallback = callback;
+
+            document.getElementById('confirmActionBtn').onclick = () => {
+
+                if (typeof confirmCallback === 'function') confirmCallback();
+
+                closeConfirmModal();
+
+            };
+
+            const modal = document.getElementById('confirmModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function closeConfirmModal() {
+
+            const modal = document.getElementById('confirmModal');
+
+            modal.classList.add('hidden');
+
+            modal.classList.remove('flex');
+
+        }
+
+
+
+        function triggerExcelImport() {
+
+            lastSelectedExcelFile = null;
+
+            document.getElementById('excelFileInput').value = '';
+
+            document.getElementById('excelFileInput').click();
+
+        }
+
+
+
+        function findFieldValue(row, keys) {
+
+            const rowKeys = Object.keys(row);
+
+            for (const target of keys) {
+
+                for (const k of rowKeys) {
+
+                    const cleanK = k.trim().toLowerCase().replace(/[\s_]+/g, '');
+
+                    const cleanT = target.trim().toLowerCase().replace(/[\s_]+/g, '');
+
+                    if (cleanK === cleanT || cleanK.includes(cleanT)) return row[k];
+
+                }
+
+            }
+
+            return '';
+
+        }
+
+
+
+        function ensureXlsxLoaded(callback) {
+
+            if (typeof XLSX !== 'undefined') return callback();
+
+            const sources = [
+
+                'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+
+                'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+
+            ];
+
+            let index = 0;
+
+            function tryNext() {
+
+                if (typeof XLSX !== 'undefined') return callback();
+
+                if (index >= sources.length) {
+
+                    showToast('تعذر تحميل مكتبة الإكسل. جرب ملف CSV.', 'error');
+
+                    return;
+
+                }
+
+                const s = document.createElement('script');
+
+                s.src = sources[index++];
+
+                s.onload = () => typeof XLSX !== 'undefined' ? callback() : tryNext();
+
+                s.onerror = tryNext;
+
+                document.head.appendChild(s);
+
+            }
+
+            tryNext();
+
+        }
+
+
+
+        function extractRowsFromWorksheet(worksheet) {
+
+            const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+            if (!matrix || matrix.length === 0) return [];
+
+            const headers = matrix[0].map((h, i) => String(h || '').trim() || `Column_${i + 1}`);
+
+            return matrix.slice(1).filter(row => row.some(c => String(c || '').trim() !== '')).map(row => {
+
+                const obj = {};
+
+                headers.forEach((h, idx) => { obj[h] = row[idx] ?? ''; });
+
+                return obj;
+
+            });
+
+        }
+
+
+
+        function handleExcelFileSelect(event) {
+
+            const file = (event && event.target && event.target.files && event.target.files[0]) || lastSelectedExcelFile;
+
+            if (!file) return;
+
+            lastSelectedExcelFile = file;
+
+
+
+            const processRows = (rows) => {
+
+                pendingExcelData = rows.map(row => ({
+
+                    id: 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+
+                    storeName: String(findFieldValue(row, ['اسم المتجر', 'المتجر', 'store']) || 'متجر بدون اسم').trim(),
+
+                    merchantName: String(findFieldValue(row, ['اسم التاجر', 'التاجر', 'merchant']) || '-').trim(),
+
+                    phone: String(findFieldValue(row, ['رقم الهاتف', 'الهاتف', 'phone']) || '-').trim(),
+
+                    region: String(findFieldValue(row, ['المنطقة', 'region']) || 'غير محددة').trim()
+
+                }));
+
+                showExcelPreviewModal(pendingExcelData);
+
+            };
+
+
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+
+                const buffer = e.target.result;
+
+                ensureXlsxLoaded(() => {
+
+                    const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+
+                    processRows(extractRowsFromWorksheet(workbook.Sheets[workbook.SheetNames[0]]));
+
+                });
+
+            };
+
+            reader.readAsArrayBuffer(file);
+
+        }
+
+
+
+        function showExcelPreviewModal(data) {
+
+            document.getElementById('previewSummary').textContent = `تم العثور على ${data.length} متجر جاهز للاستيراد.`;
+
+            const tbody = document.getElementById('excelPreviewBody');
+
+            tbody.innerHTML = data.map((s, i) => `
+
+                <tr class="hover:bg-slate-50">
+
+                    <td class="py-2 px-3 text-slate-400">${i + 1}</td>
+
+                    <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(s.storeName)}</td>
+
+                    <td class="py-2 px-3 text-slate-700">${escapeHtml(s.merchantName)}</td>
+
+                    <td class="py-2 px-3 font-mono text-slate-600" dir="ltr">${escapeHtml(s.phone)}</td>
+
+                    <td class="py-2 px-3 text-slate-600">${escapeHtml(s.region)}</td>
+
+                </tr>
+
+            `).join('');
+
+            const modal = document.getElementById('excelPreviewModal');
+
+            modal.classList.remove('hidden');
+
+            modal.classList.add('flex');
+
+        }
+
+
+
+        function closeExcelPreviewModal() {
+
+            const modal = document.getElementById('excelPreviewModal');
+
+            modal.classList.add('hidden');
+
+            modal.classList.remove('flex');
+
+            pendingExcelData = [];
+
+        }
+
+
+
+        function confirmExcelImport() {
+
+            let addedCount = 0;
+
+            pendingExcelData.forEach(s => {
+
+                const exists = stores.some(existing => existing.storeName.trim() === s.storeName.trim() && (existing.region || '').trim() === (s.region || '').trim());
+
+                if (!exists) {
+
+                    stores.unshift(s);
+
+                    addedCount++;
+
+                }
+
+            });
+
+            saveStores();
+
+            updateUI();
+
+            closeExcelPreviewModal();
+
+            showToast(`تمت إضافة ${addedCount} متجر جديد إلى دليل المتاجر`, 'success');
+
+        }
+
+
+
+        function downloadTemplate() {
+
+            if (typeof XLSX === 'undefined') return;
+
+            const ws = XLSX.utils.json_to_sheet([{ 'اسم المتجر': 'سوبر ماركت المثال', 'اسم التاجر': 'خالد الأحمد', 'رقم الهاتف': '0944001122', 'المنطقة': 'الحمرا' }]);
+
+            const wb = XLSX.utils.book_new();
+
+            XLSX.utils.book_append_sheet(wb, ws, 'نموذج المتاجر');
+
+            XLSX.writeFile(wb, 'نموذج_استيراد_المتاجر.xlsx');
+
+        }
+
+
+
+        function exportToExcel() {
+
+            if (typeof XLSX === 'undefined' || visits.length === 0) return;
+
+            const ws = XLSX.utils.json_to_sheet(visits.map(v => ({
+
+                'اسم المتجر': v.storeName, 'اسم التاجر': v.merchantName, 'رقم الهاتف': v.phone,
+
+                'المنطقة': v.region, 'التاريخ': v.date, 'الحالة': v.status, 'ملاحظات': v.notes || ''
+
+            })));
+
+            const wb = XLSX.utils.book_new();
+
+            XLSX.utils.book_append_sheet(wb, ws, 'سجل الزيارات');
+
+            XLSX.writeFile(wb, `زيارات_مندوب_المبيعات_${getTodayString()}.xlsx`);
+
+        }
+
+
+
+        function showToast(message, type = 'info') {
+
+            const container = document.getElementById('toastContainer');
+
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-800 text-white' };
+
+            const toast = document.createElement('div');
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold fade-in ${colors[type] || colors.info}`;
+
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3500);
+
+        }
+
+    </script>
+
+</body>
+
+</html>
